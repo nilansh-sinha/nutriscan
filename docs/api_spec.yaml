@@ -1,0 +1,71 @@
+openapi: 3.0.0
+info:
+  title: NutriScan Backend API
+  description: API for processing food product data and returning health scores using "Algorithm v1".
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000/api
+    description: Local Development Server
+
+paths:
+  /product/{barcode}:
+    get:
+      summary: Get product details and health score
+      description: Fetches product data (internal DB or OpenFoodFacts), calculates the health score, and returns the analysis.
+      parameters:
+        - in: path
+          name: barcode
+          required: true
+          schema:
+            type: string
+          description: The EAN/UPC barcode of the product.
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  barcode:
+                    type: string
+                    example: "8901058000473"
+                  name:
+                    type: string
+                    example: "Maggi 2-Minute Noodles"
+                  score:
+                    type: integer
+                    example: 35
+                    description: Health score from 0-100.
+                  verdict:
+                    type: string
+                    example: "Unhealthy"
+                    enum: [Healthy, Moderate, Unhealthy]
+                  issues:
+                    type: array
+                    items:
+                      type: string
+                    example: ["High Sodium", "Ultra Processed (NOVA 4)"]
+                  nutriments:
+                    type: object
+                    properties:
+                      sugar:
+                        type: number
+                      fat:
+                        type: number
+                      protein:
+                        type: number
+        '404':
+          description: Product not found
+        '500':
+          description: Server error
+
+components:
+  schemas:
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
