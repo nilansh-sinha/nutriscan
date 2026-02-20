@@ -22,7 +22,6 @@ class NutriScanApp extends StatelessWidget {
           brightness: Brightness.dark,
           secondary: const Color(0xFF00E676), // Vibrant Green
           surface: const Color(0xFF121212),
-          background: const Color(0xFF000000),
         ),
         textTheme: GoogleFonts.outfitTextTheme(
           Theme.of(context).textTheme.apply(

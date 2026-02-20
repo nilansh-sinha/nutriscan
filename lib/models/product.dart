@@ -27,18 +27,35 @@ class Product {
 
   factory Product.fromJson(Map<String, dynamic> json) {
     return Product(
-      barcode: json['code'] ?? '',
-      name: json['product_name'] ?? 'Unknown Product',
+      barcode: json['code'] ?? json['barcode'] ?? '',
+      name: json['product_name'] ?? json['name'] ?? 'Unknown Product',
       brands: json['brands'],
       ingredientsText: json['ingredients_text'],
       imageUrl: json['image_url'],
       nutriments: Nutriments.fromJson(json['nutriments'] ?? {}),
-      novaGroup: json['nova_group']?.toString(), // API returns int usually
+      novaGroup: json['nova_group']?.toString(),
       nutriscoreGrade: json['nutriscore_grade'],
       ecoscoreGrade: json['ecoscore_grade'],
       quantity: json['quantity'],
       labelsTags: json['labels_tags'] != null ? List<String>.from(json['labels_tags']) : [],
     );
+  }
+
+  /// Converts to JSON for caching purposes.
+  Map<String, dynamic> toJson() {
+    return {
+      'code': barcode,
+      'product_name': name,
+      'brands': brands,
+      'ingredients_text': ingredientsText,
+      'image_url': imageUrl,
+      'nutriments': nutriments.toJson(),
+      'nova_group': novaGroup,
+      'nutriscore_grade': nutriscoreGrade,
+      'ecoscore_grade': ecoscoreGrade,
+      'quantity': quantity,
+      'labels_tags': labelsTags,
+    };
   }
 }
 
@@ -62,7 +79,6 @@ class Nutriments {
   });
 
   factory Nutriments.fromJson(Map<String, dynamic> json) {
-    // Helper to safely parse doubles from int/string/double
     double parse(dynamic val) {
       if (val == null) return 0.0;
       if (val is int) return val.toDouble();
@@ -80,5 +96,17 @@ class Nutriments {
       salt: parse(json['salt_100g']),
       energyKcal: parse(json['energy-kcal_100g']),
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'sugars_100g': sugar,
+      'fat_100g': fat,
+      'saturated-fat_100g': saturatedFat,
+      'proteins_100g': protein,
+      'fiber_100g': fiber,
+      'salt_100g': salt,
+      'energy-kcal_100g': energyKcal,
+    };
   }
 }

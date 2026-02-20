@@ -3,6 +3,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:nutriscan/screens/result_screen.dart';
 import 'package:nutriscan/services/api_service.dart';
+import 'package:nutriscan/services/scan_history_service.dart';
+import 'package:nutriscan/utils/health_calculator.dart';
 
 class ScannerScreen extends StatefulWidget {
   const ScannerScreen({super.key});
@@ -13,6 +15,7 @@ class ScannerScreen extends StatefulWidget {
 
 class _ScannerScreenState extends State<ScannerScreen> {
   final ApiService _apiService = ApiService();
+  final ScanHistoryService _historyService = ScanHistoryService();
   bool _isScanning = true;
 
   void _onDetect(BarcodeCapture capture) async {
@@ -34,26 +37,49 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
         try {
           final product = await _apiService.fetchProduct(barcode.rawValue!);
-          
+          final healthScore = HealthCalculator.calculate(product);
+
+          // Save to scan history
+          await _historyService.addScan(ScanRecord(
+            barcode: product.barcode,
+            name: product.name,
+            score: healthScore.totalScore,
+            verdict: healthScore.verdict,
+            imageUrl: product.imageUrl,
+            scannedAt: DateTime.now(),
+          ));
+
           if (mounted) {
             Navigator.pop(context); // Close loader
-            if (product != null) {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ResultScreen(product: product),
-                ),
-              );
-            } else {
-               _showProductNotFoundDialog(barcode.rawValue!);
-            }
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ResultScreen(product: product),
+              ),
+            );
+          }
+        } on ProductNotFoundException {
+          if (mounted) {
+            Navigator.pop(context); // Close loader
+            _showProductNotFoundDialog(barcode.rawValue!);
+          }
+        } on NetworkException catch (e) {
+          if (mounted) {
+            Navigator.pop(context); // Close loader
+            _showError("Network error: ${e.message}. Check your connection.");
+          }
+        } on ServerException catch (e) {
+          if (mounted) {
+            Navigator.pop(context); // Close loader
+            _showError("Server error (${e.statusCode}). Try again later.");
           }
         } catch (e) {
           if (mounted) {
             Navigator.pop(context); // Close loader
-            _showError("Failed to load product. Check internet.");
+            _showError("Something went wrong. Please try again.");
           }
         }
+
         return; // Process only first valid code
       }
     }
@@ -64,7 +90,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
       SnackBar(content: Text(message)),
     );
     setState(() {
-      _isScanning = true; // Resume scanning
+      _isScanning = true;
     });
   }
 
@@ -127,7 +153,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                    width: 250,
                    height: 250,
                    decoration: BoxDecoration(
-                     border: Border.all(color: Colors.white.withOpacity(0.5), width: 2),
+                     border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 2),
                      borderRadius: BorderRadius.circular(20),
                    ),
                    child: Column(
